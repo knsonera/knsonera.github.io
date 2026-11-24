@@ -180,6 +180,7 @@
   <ul>
     <li><strong>Email address</strong> and a password. Your password is handled by Google Firebase Authentication; we never see it.</li>
     <li>If you sign in with <strong>Apple or Google</strong>, we get the name, email address and (for Google) profile photo link that they share with us. With Apple you can choose to hide your email; we then get a private relay address.</li>
+    <li>Or you can <strong>start without an account</strong> (a guest). We then create an account with no email, name or password, identified only by a random ID. Your quests and check-ins are stored on our servers under that ID, like anyone's. Guests can't add friends or appear in people search. If you sign in later with Apple, Google or email, it becomes your regular account and everything comes with you.</li>
   </ul>
   <h3>Your profile</h3>
   <ul>
@@ -279,6 +280,7 @@
       <thead><tr><th>Data</th><th>Kept for</th></tr></thead>
       <tbody>
         <tr><td>Account, profile, quests, check-ins, friends</td><td>Until you delete them or your account</td></tr>
+        <tr><td>A guest account (you never signed in) with its quests and check-ins</td><td>60 days after you last opened the app, then deleted automatically. Sign in to keep it.</td></tr>
         <tr><td>Feed activity (who checked in, cheered, nudged)</td><td>14 days</td></tr>
         <tr><td>In-app notifications</td><td>60 days</td></tr>
         <tr><td>Crash reports</td><td>90 days</td></tr>
