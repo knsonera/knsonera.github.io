@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>*,*::before,*::after{box-sizing:border-box}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>December Advent 2026</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="24 doors, one a day. A December training advent calendar: day N = N units of anything.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: a winter-night page; a string of 24 lights is the progress bar; doors sit in a wrapping grid.
+   Closed (future) doors are wrapped like presents, today's door glows gold, finished doors turn strap-orange. Single festive dark look by choice. */
+:root {
+  --night: #0b231e;
+  --night-2: #12332b;
+  --pine: #1d4a3d;
+  --snow: #f4f7f5;
+  --frost: #a9c2b9;
+  --gold: #f3c35b;
+  --orange: #ff7a1a;
+  --orange-ink: #231004;
+  --ribbon: #c8333b;
+  --display: "Unbounded", "Avenir Next", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, sans-serif;
+  color-scheme: dark;
+}
+html, body { min-height: 100%; }
+body {
+  margin: 0;
+  background: radial-gradient(120% 70% at 50% -10%, #1c4a3e 0%, var(--night) 55%) fixed, var(--night);
+  color: var(--snow); font-family: var(--body);
+}
+#snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+.wrap {
+  position: relative; z-index: 1;
+  max-width: 1040px; margin: 0 auto;
+  padding-block: 36px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 26px;
+}
+header { display: grid; gap: 12px; justify-items: center; text-align: center; }
+.eyebrow { font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
+h1 { font-family: var(--display); font-weight: 800; font-size: clamp(32px, 7.5vw, 64px); line-height: 1; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+h1 span { color: var(--orange); }
+.sub { color: var(--frost); margin: 0; font-size: 15px; line-height: 1.55; max-width: 52ch; text-wrap: balance; }
+
+/* string of lights */
+.lights { width: 100%; max-width: 760px; position: relative; padding-top: 6px; }
+.lights svg.wire { position: absolute; inset: 0 0 auto 0; width: 100%; height: 26px; }
+.lights ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px; position: relative; }
+.lights li { display: grid; justify-items: center; }
+.bulb { width: 10px; height: 15px; border-radius: 50% 50% 45% 45%; background: #2b4a42; margin-top: 12px; position: relative; transition: background .3s, box-shadow .3s; }
+.bulb::before { content: ""; position: absolute; top: -4px; left: 2px; width: 6px; height: 5px; border-radius: 2px; background: #5d7a71; }
+.bulb.on { box-shadow: 0 0 10px 2px currentColor; }
+.bulb.on.c0 { background: var(--orange); color: var(--orange); }
+.bulb.on.c1 { background: var(--gold); color: var(--gold); }
+.bulb.on.c2 { background: #ff5d6c; color: #ff5d6c; }
+.bulb.on.c3 { background: #6fe0b8; color: #6fe0b8; }
+.count { font-size: 13px; color: var(--frost); font-variant-numeric: tabular-nums; }
+.count b { color: var(--snow); font-weight: 600; }
+
+/* doors */
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+@media (max-width: 460px) { .grid { grid-template-columns: 1fr 1fr; gap: 10px; } }
+.door {
+  all: unset; box-sizing: border-box; cursor: pointer; position: relative; overflow: hidden;
+  display: grid; grid-template-rows: auto auto 1fr; gap: 6px; min-width: 0;
+  background: var(--night-2); border: 1px solid #2c5348; border-radius: 14px;
+  padding: 12px 12px 14px; min-height: 148px;
+  transition: transform .15s ease, box-shadow .2s ease, background .25s ease;
+}
+.door:hover { transform: translateY(-2px); }
+.door:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.num { font-family: var(--display); font-weight: 800; font-size: 32px; line-height: 1; font-variant-numeric: tabular-nums; }
+.dow { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--frost); }
+.sport { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; font-weight: 600; color: var(--gold); }
+.what { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.hint { font-size: 11px; color: var(--frost); align-self: end; }
+
+/* closed present */
+.door.closed {
+  background:
+    linear-gradient(90deg, transparent calc(50% - 7px), var(--ribbon) calc(50% - 7px), var(--ribbon) calc(50% + 7px), transparent calc(50% + 7px)),
+    linear-gradient(0deg, transparent calc(50% - 7px), var(--ribbon) calc(50% - 7px), var(--ribbon) calc(50% + 7px), transparent calc(50% + 7px)),
+    repeating-linear-gradient(45deg, var(--pine) 0 12px, #234f42 12px 24px);
+  border-color: #2f5a4e;
+}
+.door.closed .top, .door.closed .sport, .door.closed .what { visibility: hidden; }
+.door.closed .tag {
+  position: absolute; inset: auto 10px 10px auto;
+  background: var(--snow); color: var(--night); border-radius: 8px; padding: 6px 9px;
+  font-family: var(--display); font-weight: 800; font-size: 22px; line-height: 1;
+  box-shadow: 0 2px 0 rgba(0,0,0,.25);
+}
+.door.closed .tag small { display: block; font-family: var(--body); font-weight: 600; font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; margin-top: 3px; color: var(--pine); }
+.door .tag { display: none; }
+.door.closed .tag { display: block; }
+.door.peek { background: var(--night-2); }
+.door.peek .hint::before { content: "Peek · opens on its day"; }
+
+/* today */
+.door.today { border: 2px solid var(--gold); box-shadow: 0 0 0 4px rgba(243,195,91,.15), 0 0 28px rgba(243,195,91,.25); }
+.door.today .dow { color: var(--gold); font-weight: 600; }
+.door.today .dow::after { content: " · today"; }
+.door.open:not(.done) .hint::before { content: "Tap when done"; }
+
+/* done */
+.door.done { background: var(--orange); border-color: var(--orange); color: var(--orange-ink); }
+.door.done .sport, .door.done .dow, .door.done .hint { color: var(--orange-ink); opacity: .8; }
+.door.done .hint::before { content: "Done ✓ tap to undo"; }
+.door.pop { animation: pop .45s ease; }
+@keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.06) rotate(-1deg); } 100% { transform: scale(1); } }
+
+footer { text-align: center; color: var(--frost); font-size: 12.5px; line-height: 1.6; }
+.status { min-height: 1em; }
+@media (prefers-reduced-motion: reduce) {
+  .door, .bulb { transition: none; }
+  .door.pop { animation: none; }
+}
+</style>
+
+<canvas id="snow" aria-hidden="true"></canvas>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">December 2026 · 24 doors</div>
+    <h1>Advent <span>in motion</span></h1>
+    <p class="sub">One door a day, a nice mix of everything: run, bike, swim, strength, yoga and breath. Day N means N of something.</p>
+    <div class="lights" aria-hidden="true">
+      <svg class="wire" viewBox="0 0 100 10" preserveAspectRatio="none"><path d="M0 2 Q 4.2 9 8.3 2 T 16.7 2 T 25 2 T 33.3 2 T 41.7 2 T 50 2 T 58.3 2 T 66.7 2 T 75 2 T 83.3 2 T 91.7 2 T 100 2" fill="none" stroke="#5d7a71" stroke-width=".5" vector-effect="non-scaling-stroke"/></svg>
+      <ol id="lights"></ol>
+    </div>
+    <div class="count"><b id="done">0</b> of 24 lights on</div>
+  </header>
+  <main class="grid" id="grid" aria-label="Advent doors"></main>
+  <footer>
+    <div>Closed doors open on their day. Tap a closed one to peek.</div>
+    <div class="status" id="status"></div>
+  </footer>
+</div>
+
+<script>
+const DAYS = [
+  ["Bike","10 min easy spin"],
+  ["Walk","2 km walk or errand"],
+  ["Swim","3 swim drills of your choice (10 min each)"],
+  ["Run","4 km easy run"],
+  ["Core","5 core exercises + 50 s plank"],
+  ["Yoga","6 slow yoga poses"],
+  ["Run","7 km easy run"],
+  ["Legs","8 reps of 8 leg day drills"],
+  ["Run","9 rep intervals run"],
+  ["Bike","10 miles on Zwift"],
+  ["Swim","11 lengths of each style"],
+  ["Ski","12 ski laps at Stevens"],
+  ["Easy","13k steps or 13 min yoga"],
+  ["Run","14 km long run"],
+  ["Breath","15 min ujjayi breathing"],
+  ["Run","16 min tempo + 16 min easy run"],
+  ["Strength","17-min strength circuit"],
+  ["Swim","18 min continuous freestyle"],
+  ["Bike","19 km on Zwift"],
+  ["Breath","20 min of ujjayi breathing"],
+  ["Run","21 km long run"],
+  ["Mobility","22 min stretching & mobility"],
+  ["Bike","23 min easy ride"],
+  ["Strength","24-min strength session"]
+];
+const DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const KEY = "advent2026";
+const state = {};
+const peeked = {};
+let db = null;
+
+function todayN() {
+  let y, m, d;
+  try {
+    const p = new Intl.DateTimeFormat("en-US",{timeZone:"America/Los_Angeles",year:"numeric",month:"numeric",day:"numeric"}).formatToParts(new Date());
+    const g = t => +p.find(x => x.type === t).value;
+    y = g("year"); m = g("month"); d = g("day");
+  } catch (e) { const n = new Date(); y = n.getFullYear(); m = n.getMonth() + 1; d = n.getDate(); }
+  if (y === 2026 && m === 12) return d;
+  return (y > 2026) ? 99 : 0;
+}
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+function render(popId) {
+  const t = todayN();
+  const grid = document.getElementById("grid");
+  grid.textContent = "";
+  let n = 0;
+  DAYS.forEach(([sport, what], i) => {
+    const day = i + 1, id = "d" + day, done = !!state[id];
+    const open = day <= t;
+    if (done) n++;
+    const b = el("button", "door");
+    b.id = "door-" + day;
+    if (open) b.classList.add("open"); else b.classList.add("closed");
+    if (!open && peeked[id]) { b.classList.remove("closed"); b.classList.add("peek"); }
+    if (done) b.classList.add("done");
+    if (day === t) b.classList.add("today");
+    if (popId === id) b.classList.add("pop");
+    const dow = DOW[new Date(2026, 11, day).getDay()];
+    b.setAttribute("aria-label", "December " + day + ", " + dow + ": " + (open || peeked[id] ? sport + ", " + what : "closed") + (done ? ", done" : ""));
+    if (open) b.setAttribute("aria-pressed", done ? "true" : "false");
+    const top = el("div", "top");
+    top.append(el("span", "num", day), el("span", "dow", dow));
+    const tag = el("div", "tag", String(day));
+    tag.append(el("small", null, dow));
+    b.append(top, el("div", "sport", sport), el("div", "what", what), el("div", "hint"), tag);
+    b.addEventListener("click", () => open ? toggle(id) : peek(id));
+    grid.append(b);
+  });
+  document.getElementById("done").textContent = n;
+  const lights = document.getElementById("lights");
+  lights.textContent = "";
+  for (let i = 1; i <= 24; i++) {
+    const li = el("li"), bulb = el("span", "bulb c" + (i % 4));
+    if (state["d" + i]) bulb.classList.add("on");
+    li.append(bulb); lights.append(li);
+  }
+}
+
+function peek(id) { peeked[id] = !peeked[id]; render(); }
+function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+function loadLocal() { try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {} }
+function setStatus(s) { document.getElementById("status").textContent = s; }
+
+async function toggle(id) {
+  const next = !state[id];
+  state[id] = next; saveLocal(); render(next ? id : null);
+  if (!db) return;
+  try { await db.collection("doors").doc(id).set({ done: next, at: new Date().toISOString() }); setStatus("Saved"); }
+  catch (e) { setStatus("Saved on this device."); }
+}
+
+loadLocal(); render();
+
+/* Sync across devices when opened as a Claude artifact; elsewhere progress stays on this device. */
+(async () => {
+  if (!(window.claude && window.claude.use)) return;
+  const timer = setTimeout(() => setStatus(""), 10000);
+  try { db = await window.claude.use("db"); } catch (e) { db = null; }
+  if (!db) { clearTimeout(timer); return; }
+  db.collection("doors").onSnapshot(snap => {
+    clearTimeout(timer);
+    snap.docs.forEach(d => { const v = d.data(); if (v) state[d.id] = !!v.done; });
+    saveLocal(); render(); setStatus("Synced");
+  }, () => clearTimeout(timer));
+})();
+
+/* Snow */
+(() => {
+  const c = document.getElementById("snow");
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const ctx = c.getContext && c.getContext("2d");
+  if (!ctx) return;
+  let w, h, flakes = [];
+  function size() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = c.clientWidth; h = c.clientHeight;
+    c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const count = Math.round(Math.min(110, w * h / 14000));
+    flakes = Array.from({length: count}, () => ({ x: Math.random() * w, y: Math.random() * h, r: .6 + Math.random() * 2.2, s: .25 + Math.random() * .8, d: Math.random() * Math.PI * 2 }));
+  }
+  function draw(move) {
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "rgba(244,247,245,.75)";
+    for (const f of flakes) {
+      if (move) { f.y += f.s; f.d += .01; f.x += Math.sin(f.d) * .35; if (f.y > h + 4) { f.y = -4; f.x = Math.random() * w; } }
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  size(); window.addEventListener("resize", size);
+  if (reduce) { draw(false); return; }
+  (function loop() { draw(true); requestAnimationFrame(loop); })();
+})();
+</script>
+
+</body>
+</html>
