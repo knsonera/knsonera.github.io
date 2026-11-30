@@ -232,12 +232,8 @@ function demoDay() { const m = demoMatch(); return m ? Math.min(24, Math.max(1, 
 function demoPct() { const m = demoMatch(); return m && m[2] != null ? Math.min(100, +m[2]) : 100; }
 function todayN() {
   if (demoDay()) return demoDay();
-  let y, m, d;
-  try {
-    const p = new Intl.DateTimeFormat("en-US",{timeZone:"America/Los_Angeles",year:"numeric",month:"numeric",day:"numeric"}).formatToParts(new Date());
-    const g = t => +p.find(x => x.type === t).value;
-    y = g("year"); m = g("month"); d = g("day");
-  } catch (e) { const n = new Date(); y = n.getFullYear(); m = n.getMonth() + 1; d = n.getDate(); }
+  /* The viewer's own local time: each door opens at their midnight */
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate();
   if (y === 2026 && m === 12) return d;
   return (y > 2026) ? 99 : 0;
 }
