@@ -118,15 +118,61 @@ h1 span { color: var(--orange); }
 .door.pop { animation: pop .45s ease; }
 @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.06) rotate(-1deg); } 100% { transform: scale(1); } }
 
+/* finale */
+#confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; }
+.finale {
+  position: fixed; inset: 0; z-index: 20; display: grid; place-items: center;
+  grid-template-columns: minmax(0, 1fr); overflow-y: auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: calc(16px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-bottom, 0px));
+  background: rgba(6, 20, 17, .72); backdrop-filter: blur(3px);
+}
+.finale .card {
+  max-width: 460px; width: 100%; min-width: 0; text-align: center; display: grid; gap: 14px; justify-items: center;
+  background: var(--night-2); border: 2px solid var(--gold); border-radius: 20px; padding: 28px 22px 24px;
+  box-shadow: 0 0 60px rgba(243,195,91,.3); animation: rise .6s cubic-bezier(.2,1.4,.4,1);
+}
+@keyframes rise { from { transform: translateY(30px) scale(.9); opacity: 0; } to { transform: none; opacity: 1; } }
+.finale .medal { font-size: 56px; line-height: 1; animation: spin 1.4s ease-out; }
+@keyframes spin { from { transform: rotateY(720deg) scale(.4); } to { transform: none; } }
+.finale h2 { font-family: var(--display); font-weight: 800; font-size: clamp(30px, 8vw, 44px); line-height: 1.02; margin: 0; }
+.finale h2 span { display: block; color: var(--orange); }
+.finale .joke { margin: 0; color: var(--snow); font-size: 16px; line-height: 1.45; max-width: 34ch; }
+.finale .tally { margin: 0; color: var(--frost); font-size: 13px; line-height: 1.6; font-variant-numeric: tabular-nums; }
+.btnrow { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.btn {
+  all: unset; cursor: pointer; box-sizing: border-box; padding: 10px 16px; border-radius: 999px;
+  font-weight: 600; font-size: 14px; background: var(--orange); color: var(--orange-ink);
+}
+.btn.ghost { background: transparent; color: var(--snow); border: 1px solid #3c6659; }
+.btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.lights.party .bulb.on { animation: blink .5s steps(2) infinite; }
+.lights.party li:nth-child(odd) .bulb.on { animation-delay: .25s; }
+@keyframes blink { 50% { opacity: .25; box-shadow: none; } }
+.replay { justify-self: center; }
+
 footer { text-align: center; color: var(--frost); font-size: 12.5px; line-height: 1.6; }
 .status { min-height: 1em; }
 @media (prefers-reduced-motion: reduce) {
   .door, .bulb { transition: none; }
-  .door.pop { animation: none; }
+  .door.pop, .finale .card, .finale .medal, .lights.party .bulb.on { animation: none; }
 }
 </style>
 
 <canvas id="snow" aria-hidden="true"></canvas>
+<canvas id="confetti" aria-hidden="true" hidden></canvas>
+<div class="finale" id="finale" role="dialog" aria-modal="true" aria-labelledby="finale-title" hidden>
+  <div class="card">
+    <div class="medal" aria-hidden="true">🏅</div>
+    <h2 id="finale-title">You did it! <span>Happy Holidays!</span></h2>
+    <p class="joke" id="joke"></p>
+    <p class="tally" id="tally"></p>
+    <div class="btnrow">
+      <button class="btn" id="again">More fun</button>
+      <button class="btn ghost" id="close">Back to the couch</button>
+    </div>
+  </div>
+</div>
 <div class="wrap">
   <header>
     <div class="eyebrow">December 2026 · 24 doors</div>
@@ -138,6 +184,7 @@ footer { text-align: center; color: var(--frost); font-size: 12.5px; line-height
     </div>
     <div class="count"><b id="done">0</b> of 24 lights on</div>
   </header>
+  <button class="btn ghost replay" id="replay" hidden>Replay the finale</button>
   <main class="grid" id="grid" aria-label="Advent doors"></main>
   <footer>
     <div>Closed doors open on their day. Tap a closed one to peek.</div>
@@ -151,7 +198,7 @@ const DAYS = [
   ["Walk","2 km walk or errand"],
   ["Swim","3 swim drills of your choice (10 min each)"],
   ["Run","4 km easy run"],
-  ["Core","5 core exercises + 50 s plank"],
+  ["Core","5 core exercises + 50 s plank"],
   ["Yoga","6 slow yoga poses"],
   ["Run","7 km easy run"],
   ["Legs","8 reps of 8 leg day drills"],
@@ -178,7 +225,13 @@ const state = {};
 const peeked = {};
 let db = null;
 
+/* Preview mode: #demo-N pretends it's December N; ticks stay in memory only */
+/* #demo-N pretends it's December N; #demo-N-P also pre-ticks about P% of the earlier doors */
+function demoMatch() { return /^#demo-(\d{1,2})(?:-(\d{1,3}))?$/.exec(location.hash || ""); }
+function demoDay() { const m = demoMatch(); return m ? Math.min(24, Math.max(1, +m[1])) : 0; }
+function demoPct() { const m = demoMatch(); return m && m[2] != null ? Math.min(100, +m[2]) : 100; }
 function todayN() {
+  if (demoDay()) return demoDay();
   let y, m, d;
   try {
     const p = new Intl.DateTimeFormat("en-US",{timeZone:"America/Los_Angeles",year:"numeric",month:"numeric",day:"numeric"}).formatToParts(new Date());
@@ -219,6 +272,8 @@ function render(popId) {
     grid.append(b);
   });
   document.getElementById("done").textContent = n;
+  document.getElementById("replay").hidden = !(state.d24 || t > 24);
+  document.querySelector(".lights").classList.toggle("party", n === 24);
   const lights = document.getElementById("lights");
   lights.textContent = "";
   for (let i = 1; i <= 24; i++) {
@@ -229,23 +284,158 @@ function render(popId) {
 }
 
 function peek(id) { peeked[id] = !peeked[id]; render(); }
-function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
-function loadLocal() { try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {} }
+function saveLocal() { if (demoDay()) return; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+function loadLocal() { if (demoDay()) return; try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {} }
 function setStatus(s) { document.getElementById("status").textContent = s; }
 
 async function toggle(id) {
   const next = !state[id];
   state[id] = next; saveLocal(); render(next ? id : null);
-  if (!db) return;
+  if (next && (id === "d24" || DAYS.every((_, i) => state["d" + (i + 1)]))) setTimeout(finale, 450);
+  if (!db || demoDay()) return;
   try { await db.collection("doors").doc(id).set({ done: next, at: new Date().toISOString() }); setStatus("Saved"); }
   catch (e) { setStatus("Saved on this device."); }
 }
 
+/* Finale: confetti, blinking lights and a card when door 24 is ticked (or after Dec 24). Missed doors are fine. */
+const TIERS = [
+  { min: 24, lead: "You did it!", jokes: [
+    "24 doors. 0 excuses. your legs would like a word.",
+    "24 for 24. the elves are filing a complaint about overtime.",
+    "december: survived. cookies: deserved. knees: golden."
+  ]},
+  { min: 0.9, lead: "You did it!", jokes: [
+    "santa called. he wants your training plan.",
+    "achievement unlocked: cookies. all of them. no notes.",
+    "the couch has been notified. it's expecting you.",
+    "your nervous system is throwing a small party. you're invited.",
+    "reindeer run about 50 mph. you're getting there.",
+    "honestly, more consistent than the holiday lights on the neighbor's house.",
+    "you trained through the holidays. the holidays did not train through you.",
+    "officially fitter than the guy in the red suit.",
+    "you turned an advent calendar into a training block. very normal behavior.",
+    "rest day unlocked. it lasts until january 2nd. probably.",
+    "hot cocoa is now technically a recovery drink.",
+    "your watch is proud of you. it won't say it, but it's proud.",
+    "be honest, the ujjayi days were the hardest part."
+  ]},
+  { min: 0.5, lead: "Nicely done!", jokes: [
+    "most doors opened. the rest were rest days. strategic ones.",
+    "more done than not. the elves approve.",
+    "consistency: real. perfection: overrated.",
+    "you trained through the holidays. mostly. that's the hard part.",
+    "a few missed doors. the plan bent but didn't break.",
+    "good enough for santa. good enough for your coach. probably.",
+    "hot cocoa still counts as a recovery drink. you earned it."
+  ]},
+  { min: 0.3, lead: "You showed up!", jokes: [
+    "almost half the doors. the other half were decorative.",
+    "solid base. emphasis on base.",
+    "you showed up more often than the sun did in seattle this month.",
+    "a respectable december. the couch also had a respectable december.",
+    "some doors are load-bearing. you left those alone. smart.",
+    "progress over perfection. that's what we're telling ourselves."
+  ]},
+  { min: 0, lead: "Hey, you tried!", jokes: [
+    "you opened the page. that counts as a warmup.",
+    "the doors were more of a suggestion. we get it.",
+    "plenty of rest. very recovered. your legs say thank you.",
+    "december had other plans. january is a fresh calendar.",
+    "technically, scrolling is a finger workout.",
+    "low volume, high cookies. a valid strategy."
+  ]}
+];
+TIERS[0].jokes = TIERS[0].jokes.concat(TIERS[1].jokes);  /* a perfect month gets every top-tier joke */
+function doneCount() { return DAYS.filter((_, i) => state["d" + (i + 1)]).length; }
+function tierFor(n) { return n === 24 ? TIERS[0] : TIERS.slice(1).find(t => n / 24 >= t.min); }
+const decks = new Map();
+function nextJoke(tier) {
+  let deck = decks.get(tier);
+  if (!deck || !deck.length) {
+    deck = tier.jokes.map((_, i) => i);
+    for (let i = deck.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [deck[i], deck[k]] = [deck[k], deck[i]]; }
+    decks.set(tier, deck);
+  }
+  return tier.jokes[deck.pop()];
+}
+function tally() {
+  const g = {Run:0, Bike:0, Swim:0, Strength:0, Calm:0, Snow:0};
+  const map = {Run:"Run", Bike:"Bike", Swim:"Swim", Core:"Strength", Legs:"Strength", Strength:"Strength",
+               Yoga:"Calm", Breath:"Calm", Mobility:"Calm", Easy:"Calm", Walk:"Calm", Ski:"Snow"};
+  DAYS.forEach(([s], i) => { const k = map[s]; if (k && state["d" + (i + 1)]) g[k]++; });
+  const parts = [[g.Run,"run","runs"],[g.Bike,"ride","rides"],[g.Swim,"swim","swims"],[g.Strength,"strength day","strength days"],[g.Calm,"calm day","calm days"],[g.Snow,"day on skis","days on skis"]]
+    .filter(p => p[0]).map(p => p[0] + " " + (p[0] === 1 ? p[1] : p[2]));
+  const n = doneCount();
+  return n + " of 24 doors opened" + (parts.length ? " · " + parts.join(" · ") : "");
+}
+function showJoke() { document.getElementById("joke").textContent = nextJoke(tierFor(doneCount())); }
+function finale() {
+  const tier = tierFor(doneCount());
+  document.getElementById("finale-title").firstChild.nodeValue = tier.lead + " ";
+  showJoke();
+  document.getElementById("tally").textContent = tally();
+  document.getElementById("finale").hidden = false;
+  document.getElementById("close").focus();
+  confetti();
+}
+function confetti() {
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const c = document.getElementById("confetti"), ctx = c.getContext && c.getContext("2d");
+  if (!ctx) return;
+  c.hidden = false;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), w = c.clientWidth, h = c.clientHeight;
+  c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cols = ["#ff7a1a", "#f3c35b", "#ff5d6c", "#6fe0b8", "#f4f7f5", "#c8333b"];
+  const ps = Array.from({length: 220}, (_, i) => {
+    const side = i % 3, fromLeft = side === 0;
+    if (side === 2) return { x: w / 2 + (Math.random() - .5) * w * .3, y: h + 10,
+      vx: (Math.random() - .5) * 8, vy: -(12 + Math.random() * 10) * Math.sqrt(h / 800),
+      r: 4 + Math.random() * 5, a: Math.random() * 6, va: (Math.random() - .5) * .4,
+      c: cols[i % cols.length], round: Math.random() < .3 };
+    return { x: fromLeft ? -10 : w + 10, y: h * (.55 + Math.random() * .35),
+      vx: (fromLeft ? 1 : -1) * (4 + Math.random() * 9), vy: -(9 + Math.random() * 11),
+      r: 4 + Math.random() * 5, a: Math.random() * 6, va: (Math.random() - .5) * .4,
+      c: cols[i % cols.length], round: Math.random() < .3 };
+  });
+  const start = performance.now();
+  (function frame(now) {
+    ctx.clearRect(0, 0, w, h);
+    let alive = 0;
+    for (const p of ps) {
+      p.vy += .32; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.a += p.va;
+      if (p.y < h + 20) alive++;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c;
+      if (p.round) { ctx.beginPath(); ctx.arc(0, 0, p.r / 2, 0, Math.PI * 2); ctx.fill(); }
+      else ctx.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2);
+      ctx.restore();
+    }
+    if (alive && now - start < 7000) requestAnimationFrame(frame);
+    else { ctx.clearRect(0, 0, w, h); c.hidden = true; }
+  })(start);
+}
+document.getElementById("again").addEventListener("click", () => { showJoke(); confetti(); });
+document.getElementById("close").addEventListener("click", () => { document.getElementById("finale").hidden = true; });
+document.getElementById("finale").addEventListener("click", e => { if (e.target.id === "finale") e.currentTarget.hidden = true; });
+document.addEventListener("keydown", e => { if (e.key === "Escape") document.getElementById("finale").hidden = true; });
+document.getElementById("replay").addEventListener("click", finale);
+
+/* In preview, the days before the pretend day count as done */
+if (demoDay()) { const p = demoPct(); for (let i = 1; i < demoDay(); i++) if (Math.floor(i * p / 100) > Math.floor((i - 1) * p / 100)) state["d" + i] = true; }
+
 loadLocal(); render();
+/* After Dec 24 the finale shows once per device on first visit */
+if (!demoDay() && todayN() > 24) { try { if (!localStorage.getItem(KEY + "-finale")) { localStorage.setItem(KEY + "-finale", "1"); setTimeout(finale, 800); } } catch (e) {} }
+if (demoDay()) setStatus("Preview: pretending it's December " + demoDay() + ". Ticks here aren't saved.");
+window.addEventListener("hashchange", () => location.reload());
+/* Open the new day's door at midnight without a reload */
+let lastDay = todayN();
+function checkDay() { const t = todayN(); if (t !== lastDay) { lastDay = t; render(); } }
+setInterval(checkDay, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkDay(); });
 
 /* Sync across devices when opened as a Claude artifact; elsewhere progress stays on this device. */
 (async () => {
-  if (!(window.claude && window.claude.use)) return;
+  if (!(window.claude && window.claude.use) || demoDay()) return;
   const timer = setTimeout(() => setStatus(""), 10000);
   try { db = await window.claude.use("db"); } catch (e) { db = null; }
   if (!db) { clearTimeout(timer); return; }
