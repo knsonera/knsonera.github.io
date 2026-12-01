@@ -193,6 +193,7 @@ h1 span { color: var(--orange); }
 .replay { justify-self: center; }
 
 footer { text-align: center; color: var(--frost); font-size: 12.5px; line-height: 1.6; }
+footer .anyone { color: var(--gold); font-size: 14px; font-weight: 600; margin-bottom: 6px; text-wrap: balance; }
 .status { min-height: 1em; }
 @media (prefers-reduced-motion: reduce) {
   .door, .bulb { transition: none; }
@@ -228,6 +229,7 @@ footer { text-align: center; color: var(--frost); font-size: 12.5px; line-height
   <button class="btn ghost replay" id="replay" hidden>Replay the finale</button>
   <main class="grid" id="grid" aria-label="Advent doors"></main>
   <footer>
+    <div class="anyone">No bike? No pool? No time? Flip to 🌙, it counts.</div>
     <div>Closed doors open on their day. Tap a closed one to peek.</div>
     <div class="status" id="status"></div>
     <div class="brand">an advent by <a href="/">Mind Games Lab</a> · finish 2026 strong</div>
