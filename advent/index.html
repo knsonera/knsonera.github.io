@@ -236,7 +236,7 @@ footer { text-align: center; color: var(--frost); font-size: 12.5px; line-height
 
 <script>
 const DAYS = [
-  ["Bike","1 coffee ride"],
+  ["Ride or walk","1 coffee ride or walk"],
   ["Walk","2 mi walk"],
   ["Swim","3 swim drills of your choice (10 min each)"],
   ["Run","4 km easy run"],
@@ -245,7 +245,7 @@ const DAYS = [
   ["Run","7 km easy run"],
   ["Legs","8 reps of 8 leg day drills"],
   ["Run","9 rep intervals run"],
-  ["Bike","10 miles on the bike"],
+  ["Ride or walk","10 miles on the bike, or 10k steps"],
   ["Swim","11 lengths of each style"],
   ["Ski","12 ski laps"],
   ["Easy","13k steps or 13 min yoga"],
@@ -254,11 +254,11 @@ const DAYS = [
   ["Run","16 min tempo + 16 min easy run"],
   ["Strength","17-min strength circuit"],
   ["Swim","18 min continuous freestyle"],
-  ["Bike","19 km on the bike"],
+  ["Ride or walk","19 km on the bike, or 19 min of any cardio"],
   ["Breath","20 min of ujjayi breathing"],
   ["Run","21 km long run"],
   ["Mobility","22 min stretching & mobility"],
-  ["Bike","23 min easy ride"],
+  ["Ride or walk","23 min easy ride or walk"],
   ["Strength","24-min strength session"]
 ];
 const TEN = ["1 song, dance like nobody's watching", "2 min of balance, 1 min on each leg", "3 min of shoulder circles + arm swings", "4 min of marching in place to music", "5 dead bugs per side", "6 cat-cows", "7 min of legs up the wall", "8 slow squats", "9 slow reverse lunges per leg", "10 slow sun salutations", "11 slow head rolls each way", "12 s wall sit × 3 (ski legs)", "13 min of yoga nidra or body scan", "14 min of kitchen dancing", "15 ujjayi breaths", "16 calf raises while brushing teeth", "17 push-ups (knees count)", "18 slow superman lifts", "19 min of stretching in bed", "20 min of no screens before sleep", "21 slow lunges (alternating)", "22 deep breaths in child's pose", "23 glute bridges", "24 min of dancing to holiday songs"];
@@ -432,10 +432,10 @@ function nextJoke(tier) {
 }
 function tally() {
   const g = {Run:0, Bike:0, Swim:0, Strength:0, Calm:0, Snow:0};
-  const map = {Run:"Run", Bike:"Bike", Swim:"Swim", Core:"Strength", Legs:"Strength", Strength:"Strength",
+  const map = {Run:"Run", "Ride or walk":"Bike", Swim:"Swim", Core:"Strength", Legs:"Strength", Strength:"Strength",
                Yoga:"Calm", Breath:"Calm", Mobility:"Calm", Easy:"Calm", Walk:"Calm", Ski:"Snow"};
   DAYS.forEach(([s], i) => { const k = map[s]; if (k && state["d" + (i + 1)]) g[k]++; });
-  const parts = [[g.Run,"run","runs"],[g.Bike,"ride","rides"],[g.Swim,"swim","swims"],[g.Strength,"strength day","strength days"],[g.Calm,"calm day","calm days"],[g.Snow,"day on skis","days on skis"]]
+  const parts = [[g.Run,"run","runs"],[g.Bike,"ride or walk","rides & walks"],[g.Swim,"swim","swims"],[g.Strength,"strength day","strength days"],[g.Calm,"calm day","calm days"],[g.Snow,"day on skis","days on skis"]]
     .filter(p => p[0]).map(p => p[0] + " " + (p[0] === 1 ? p[1] : p[2]));
   const n = doneCount();
   const nights = nightCount();
