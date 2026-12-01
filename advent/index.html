@@ -73,7 +73,7 @@ h1 span { color: var(--orange); }
 @media (max-width: 460px) { .grid { grid-template-columns: 1fr 1fr; gap: 10px; } }
 .door {
   all: unset; box-sizing: border-box; cursor: pointer; position: relative; overflow: hidden;
-  display: grid; grid-template-rows: auto auto 1fr; gap: 6px; min-width: 0;
+  display: grid; grid-template-rows: auto auto 1fr auto; gap: 6px; min-width: 0;
   background: var(--night-2); border: 1px solid #2c5348; border-radius: 14px;
   padding: 12px 12px 14px; min-height: 148px;
   transition: transform .15s ease, box-shadow .2s ease, background .25s ease;
@@ -119,6 +119,36 @@ h1 span { color: var(--orange); }
 .door.done .sport, .door.done .dow, .door.done .hint { color: var(--orange-ink); opacity: .8; }
 .door.done .hint::before { content: "Done ✓ tap to undo"; }
 .door.pop { animation: pop .45s ease; }
+/* 10pm version: each door has a day/night switch; from 10pm today's door flips to night by itself */
+.hint::before { content: none !important; }
+.foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; align-self: end; }
+.swap { all: unset; box-sizing: border-box; cursor: pointer; position: relative; flex: none; width: 46px; height: 24px; border-radius: 999px;
+  background: linear-gradient(180deg, #8fd3ff, #5aa9e6); box-shadow: inset 0 1px 3px rgba(0,0,0,.35); transition: background .35s ease; }
+.swap .knob { position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+  background: #ffe27a; box-shadow: 0 0 6px 2px rgba(255,214,90,.85); transition: transform .35s cubic-bezier(.5,1.6,.5,1), box-shadow .35s ease, background .35s ease; }
+.swap:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.door.closed .swap { visibility: hidden; }
+.door.nightview .swap { background:
+  radial-gradient(1px 1px at 9px 7px, #fff 60%, transparent 61%), radial-gradient(1px 1px at 15px 16px, #fff 60%, transparent 61%),
+  radial-gradient(1.2px 1.2px at 21px 9px, #fff 60%, transparent 61%), linear-gradient(180deg, #27306b, #151a3d); }
+.door.nightview .swap .knob { transform: translateX(22px); background: transparent; box-shadow: inset -6px 3px 0 0 #f6e7b8; }
+.door.done .swap { outline: 1px solid rgba(0,0,0,.25); }
+.door.nightview:not(.done) { color: #eef0ff; border-color: rgba(190,185,255,.35); background:
+  radial-gradient(circle at 92% 8%, rgba(246,231,184,.22), transparent 38%),
+  radial-gradient(1.5px 1.5px at 18% 28%, rgba(255,255,255,.85) 60%, transparent 61%),
+  radial-gradient(1px 1px at 62% 18%, rgba(255,255,255,.7) 60%, transparent 61%),
+  radial-gradient(1px 1px at 82% 46%, rgba(255,255,255,.6) 60%, transparent 61%),
+  radial-gradient(1.5px 1.5px at 36% 70%, rgba(255,255,255,.5) 60%, transparent 61%),
+  radial-gradient(1px 1px at 12% 88%, rgba(255,255,255,.6) 60%, transparent 61%),
+  linear-gradient(165deg, #1d2659, #0d1230 75%); }
+.door.today.nightview:not(.done) { border-color: var(--gold); }
+.door .what { display: grid; }
+.door .what > span { grid-area: 1 / 1; }
+.door .what > .alt { visibility: hidden; }
+.door.nightview:not(.done) .sport { color: #c9c3ff; }
+.door.nightview:not(.done) .dow, .door.nightview:not(.done) .hint { color: #aab0d8; }
+.door.nightview .sport::before { content: ""; display: inline-block; border-radius: 50%; vertical-align: -1px; }
+.door.nightview .sport::before { width: 10px; height: 10px; margin-right: 6px; box-shadow: inset -3px 2px 0 0 currentColor; }
 @keyframes pop { 0% { transform: scale(1); } 40% { transform: scale(1.06) rotate(-1deg); } 100% { transform: scale(1); } }
 
 /* finale */
@@ -223,10 +253,15 @@ const DAYS = [
   ["Bike","23 min easy ride"],
   ["Strength","24-min strength session"]
 ];
+const TEN = ["1 song, dance like nobody's watching", "2 min of balance, 1 min on each leg", "3 min of shoulder circles + arm swings", "4 min of marching in place to music", "5 dead bugs per side", "6 cat-cows", "7 min of legs up the wall", "8 slow squats", "9 slow reverse lunges per leg", "10 slow sun salutations", "11 slow head rolls each way", "12 s wall sit × 3 (ski legs)", "13 min of yoga nidra or body scan", "14 min of kitchen dancing", "15 ujjayi breaths", "16 calf raises while brushing teeth", "17 push-ups (knees count)", "18 slow superman lifts", "19 min of stretching in bed", "20 min of no screens before sleep", "21 slow lunges (alternating)", "22 deep breaths in child's pose", "23 glute bridges", "24 min of dancing to holiday songs"];
 const DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 const KEY = "advent2026";
 const state = {};
 const peeked = {};
+const view = {};  /* door id -> true while it shows the 10pm version */
+/* From 10pm (viewer's local time) today's door swaps to its 10pm version if it isn't done yet */
+const FORCE_LATE = false;
+function isLate() { return FORCE_LATE || new Date().getHours() >= 22; }
 let db = null;
 
 /* Preview mode: #demo-N pretends it's December N; ticks stay in memory only */
@@ -253,22 +288,38 @@ function render(popId) {
     const day = i + 1, id = "d" + day, done = !!state[id];
     const open = day <= t;
     if (done) n++;
-    const b = el("button", "door");
+    const night = id in view ? view[id] : (state[id] === "night" || (day === t && !done && isLate()));
+    const b = el("div", "door"); b.tabIndex = 0; b.setAttribute("role", "button");
     b.id = "door-" + day;
     if (open) b.classList.add("open"); else b.classList.add("closed");
     if (!open && peeked[id]) { b.classList.remove("closed"); b.classList.add("peek"); }
     if (done) b.classList.add("done");
+    if (state[id] === "night") b.classList.add("night");
+    if (night) b.classList.add("nightview");
     if (day === t) b.classList.add("today");
     if (popId === id) b.classList.add("pop");
     const dow = DOW[new Date(2026, 11, day).getDay()];
-    b.setAttribute("aria-label", "December " + day + ", " + dow + ": " + (open || peeked[id] ? sport + ", " + what : "closed") + (done ? ", done" : ""));
+    b.setAttribute("aria-label", "December " + day + ", " + dow + ": " + (open || peeked[id] ? (night ? "10pm version, " + TEN[i] : sport + ", " + what) : "closed") + (done ? (state[id] === "night" ? ", done at 10pm" : ", done") : ""));
     if (open) b.setAttribute("aria-pressed", done ? "true" : "false");
     const top = el("div", "top");
     top.append(el("span", "num", day), el("span", "dow", dow));
     const tag = el("div", "tag", String(day));
     tag.append(el("small", null, dow));
-    b.append(top, el("div", "sport", sport), el("div", "what", what), el("div", "hint"), tag);
-    b.addEventListener("click", () => open ? toggle(id) : peek(id));
+    const mine = night ? state[id] === "night" : state[id] === true;
+    const hint = el("div", "hint", !open ? (peeked[id] ? "Peek · opens on its day" : "")
+      : !done ? "Tap when done" : mine ? "Done ✓" : (state[id] === "night" ? "Done at 10pm" : "Done ✓"));
+    const swap = el("button", "swap");
+    swap.type = "button"; swap.append(el("span", "knob")); swap.title = night ? "Back to the full version" : "Switch to the 10pm version";
+    swap.setAttribute("aria-label", night ? "Show the full version" : "Show the 10pm version");
+    if (!open && !peeked[id]) swap.tabIndex = -1;
+    swap.addEventListener("click", ev => { ev.stopPropagation(); view[id] = !night; render(); });
+    const foot = el("div", "foot"); foot.append(hint, swap);
+    /* both versions sit in the same spot, the hidden one keeps its space, so the door never changes size */
+    const whatBox = el("div", "what");
+    whatBox.append(el("span", night ? "alt" : "cur", what), el("span", night ? "cur" : "alt", TEN[i]));
+    b.append(top, el("div", "sport", night ? "10pm version" : sport), whatBox, foot, tag);
+    b.addEventListener("click", () => open ? toggle(id, night) : peek(id));
+    b.addEventListener("keydown", ev => { if (ev.target === b && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); b.click(); } });
     grid.append(b);
   });
   document.getElementById("done").textContent = n;
@@ -288,12 +339,13 @@ function saveLocal() { if (demoDay()) return; try { localStorage.setItem(KEY, JS
 function loadLocal() { if (demoDay()) return; try { Object.assign(state, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {} }
 function setStatus(s) { document.getElementById("status").textContent = s; }
 
-async function toggle(id) {
-  const next = !state[id];
+async function toggle(id, night) {
+  const want = night ? "night" : true;
+  const next = state[id] === want ? false : want;
   state[id] = next; saveLocal(); render(next ? id : null);
   if (next && (id === "d24" || DAYS.every((_, i) => state["d" + (i + 1)]))) setTimeout(finale, 450);
   if (!db || demoDay()) return;
-  try { await db.collection("doors").doc(id).set({ done: next, at: new Date().toISOString() }); setStatus("Saved"); }
+  try { await db.collection("doors").doc(id).set({ done: !!next, night: next === "night", at: new Date().toISOString() }); setStatus("Saved"); }
   catch (e) { setStatus("Saved on this device."); }
 }
 
@@ -346,17 +398,27 @@ const TIERS = [
   ]}
 ];
 TIERS[0].jokes = TIERS[0].jokes.concat(TIERS[1].jokes);  /* a perfect month gets every top-tier joke */
+const NIGHT_JOKES = [
+  "some doors were opened in pajamas. your pajamas are now technically athleisure.",
+  "the moon saw everything. the moon is proud.",
+  "10pm squats: the secret training block nobody talks about.",
+  "tiny versions count. that's the whole point of tiny versions.",
+  "you and the 10pm version: a love story.",
+  "you showed up even when the day was over. that's the real flex."
+];
+function nightCount() { return DAYS.filter((_, i) => state["d" + (i + 1)] === "night").length; }
 function doneCount() { return DAYS.filter((_, i) => state["d" + (i + 1)]).length; }
 function tierFor(n) { return n === 24 ? TIERS[0] : TIERS.slice(1).find(t => n / 24 >= t.min); }
 const decks = new Map();
 function nextJoke(tier) {
-  let deck = decks.get(tier);
+  const jokes = nightCount() ? tier.jokes.concat(NIGHT_JOKES) : tier.jokes, key = tier.lead + tier.min + "/" + jokes.length;
+  let deck = decks.get(key);
   if (!deck || !deck.length) {
-    deck = tier.jokes.map((_, i) => i);
+    deck = jokes.map((_, i) => i);
     for (let i = deck.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [deck[i], deck[k]] = [deck[k], deck[i]]; }
-    decks.set(tier, deck);
+    decks.set(key, deck);
   }
-  return tier.jokes[deck.pop()];
+  return jokes[deck.pop()];
 }
 function tally() {
   const g = {Run:0, Bike:0, Swim:0, Strength:0, Calm:0, Snow:0};
@@ -366,7 +428,8 @@ function tally() {
   const parts = [[g.Run,"run","runs"],[g.Bike,"ride","rides"],[g.Swim,"swim","swims"],[g.Strength,"strength day","strength days"],[g.Calm,"calm day","calm days"],[g.Snow,"day on skis","days on skis"]]
     .filter(p => p[0]).map(p => p[0] + " " + (p[0] === 1 ? p[1] : p[2]));
   const n = doneCount();
-  return n + " of 24 doors opened" + (parts.length ? " · " + parts.join(" · ") : "");
+  const nights = nightCount();
+  return n + " of 24 doors opened" + (nights ? " · " + nights + " at 10pm" : "") + (parts.length ? " · " + parts.join(" · ") : "");
 }
 function showJoke() { document.getElementById("joke").textContent = nextJoke(tierFor(doneCount())); }
 function finale() {
@@ -420,7 +483,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") document.get
 document.getElementById("replay").addEventListener("click", finale);
 
 /* In preview, the days before the pretend day count as done */
-if (demoDay()) { const p = demoPct(); for (let i = 1; i < demoDay(); i++) if (Math.floor(i * p / 100) > Math.floor((i - 1) * p / 100)) state["d" + i] = true; }
+if (demoDay()) { const p = demoPct(); for (let i = 1; i < demoDay(); i++) if (Math.floor(i * p / 100) > Math.floor((i - 1) * p / 100)) state["d" + i] = (i % 3 === 0) ? "night" : true; }
 
 loadLocal(); render();
 /* After Dec 24 the finale shows once per device on first visit */
@@ -429,7 +492,8 @@ if (demoDay()) setStatus("Preview: pretending it's December " + demoDay() + ". T
 window.addEventListener("hashchange", () => location.reload());
 /* Open the new day's door at midnight without a reload */
 let lastDay = todayN();
-function checkDay() { const t = todayN(); if (t !== lastDay) { lastDay = t; render(); } }
+let lastLate = isLate();
+function checkDay() { const t = todayN(), l = isLate(); if (t !== lastDay || l !== lastLate) { lastDay = t; lastLate = l; render(); } }
 setInterval(checkDay, 60000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) checkDay(); });
 
@@ -441,7 +505,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) chec
   if (!db) { clearTimeout(timer); return; }
   db.collection("doors").onSnapshot(snap => {
     clearTimeout(timer);
-    snap.docs.forEach(d => { const v = d.data(); if (v) state[d.id] = !!v.done; });
+    snap.docs.forEach(d => { const v = d.data(); if (v) state[d.id] = v.done ? (v.night ? "night" : true) : false; });
     saveLocal(); render(); setStatus("Synced");
   }, () => clearTimeout(timer));
 })();
