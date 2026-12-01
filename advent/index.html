@@ -6,6 +6,14 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/advent/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/advent/favicon-192.png">
 <link rel="apple-touch-icon" href="/advent/apple-touch-icon.png">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LE1DBT4G8M"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-LE1DBT4G8M');
+  window.adventTrack = function (door, version) { gtag('event', 'advent_done', { door: door, version: version }); };
+</script>
 <style>*,*::before,*::after{box-sizing:border-box}img{max-width:100%}[hidden]{display:none!important}footer .brand{margin-top:10px;font-size:12px;letter-spacing:.04em}footer .brand a{color:var(--gold);text-decoration:none}footer .brand a:hover,footer .brand a:focus-visible{text-decoration:underline}</style>
 </head>
 <body>
@@ -342,6 +350,8 @@ function setStatus(s) { document.getElementById("status").textContent = s; }
 async function toggle(id, night) {
   const want = night ? "night" : true;
   const next = state[id] === want ? false : want;
+  /* optional analytics hook: defined only on the studio copy (Google Analytics), never in demo */
+  if (next && !demoDay() && typeof window.adventTrack === "function") { try { window.adventTrack(+id.slice(1), next === "night" ? "10pm" : "full"); } catch (e) {} }
   state[id] = next; saveLocal(); render(next ? id : null);
   if (next && (id === "d24" || DAYS.every((_, i) => state["d" + (i + 1)]))) setTimeout(finale, 450);
   if (!db || demoDay()) return;
