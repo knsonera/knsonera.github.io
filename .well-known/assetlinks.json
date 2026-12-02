@@ -6,5 +6,16 @@
       "package_name": "com.mindgameslab.dyd",
       "sha256_cert_fingerprints": ["D0:28:1D:52:F8:FB:1A:95:A1:66:E4:F5:21:9D:41:6F:58:32:A4:3C:DF:F2:93:55:3B:9C:25:2E:2D:FE:3A:C5"]
     }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.mindgameslab.questio",
+      "sha256_cert_fingerprints": [
+        "D1:76:07:00:20:BC:5B:40:8F:B5:05:9F:EE:56:70:A1:5A:25:05:D4:54:21:23:BE:B0:C1:2B:8F:05:8C:EE:5A",
+        "D4:A2:E9:4D:D4:9E:B3:E3:0B:90:43:DF:2B:01:D8:08:3B:B7:65:BD:97:A0:BE:16:FA:67:2E:47:F8:04:2E:28"
+      ]
+    }
   }
 ]
